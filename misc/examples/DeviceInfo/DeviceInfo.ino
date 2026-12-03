@@ -1,28 +1,36 @@
+/*
+  Print the Quarto's serial number, hardware ID and firmware revision.
 
-IntervalTimer checkSerialReady;
+  Open the Serial Monitor: the information is printed as soon as the USB serial
+  port connects. The blue LED blinks to show the sketch is running.
+*/
 
-void setup() {
-  checkSerialReady.begin(checkSerial,100); //check every 100us for serial being reay
-}
-
-void checkSerial() {
-  if (Serial) {
-    displayInfo();
-    checkSerialReady.end(); //Serial ready, so stop checking
-  }
-}
+#include "protothreads.h"
 
 void displayInfo(void) {
   Serial.println("Quarto Device Information");
-  Serial.printf("SN: %i\n",getSerialNumber());
-  Serial.printf("Device ID: qN-%i.%i.%i\n",getHardwareID(),getHardwareMajorRev(),getHardwareMinorRev());
-  Serial.printf("Firmware Revision: %i.%i.%i\n", getFirmwareMajorRev(),getFirmwareMinorRev(),getFirmwarePatchRev());  
+  Serial.printf("SN: %i\n", getSerialNumber());
+  Serial.printf("Device ID: qN-%i.%i.%i\n", getHardwareID(), getHardwareMajorRev(), getHardwareMinorRev());
+  Serial.printf("Firmware Revision: %i.%i.%i\n", getFirmwareMajorRev(), getFirmwareMinorRev(), getFirmwarePatchRev());
+}
+
+ptFunc showInfo(void) {
+  PT_FUNC_START(pt);
+  PT_WAIT_UNTIL(pt, Serial); // wait until the serial port is connected
+  displayInfo();
+  PT_FUNC_END(pt);
+}
+
+ptFunc blinkLED(void) {
+  PT_FUNC_START(pt);
+  while (true) {
+    toggleLEDBlue();
+    PT_SLEEP(pt, 500);
+  }
+  PT_FUNC_END(pt);
 }
 
 void loop() {
-  static unsigned long lastrun = 0;
-  if (millis() > lastrun) {
-    lastrun = millis() + 500;
-    toggleLEDBlue();
-  }
+  showInfo();
+  blinkLED();
 }
